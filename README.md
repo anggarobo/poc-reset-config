@@ -1,36 +1,49 @@
 # poc-reset-config
 
-PoC untuk membuktikan Viper dapat memantau perubahan file konfigurasi dan memberi tahu aplikasi agar menerapkan konfigurasi baru tanpa restart. Contoh ini memakai Go dan Viper; `LogConnector` mensimulasikan reconnect database tanpa membutuhkan server database.
+A proof of concept showing how Viper can watch a configuration file and notify an application to apply changes without restarting. It uses Go and Viper; `LogConnector` simulates a database reconnect without requiring a database server.
 
-## Jalankan
+## Requirements
+
+- Go 1.27.5 or later in the Go 1.27 release line. This is the minimum fixed version for the affected Go versions listed in the security advisory.
+
+This repository contains one Go service, `poc-reset-config`. It has no Dockerfile, container build configuration, or published container image, so there are no container images in this repository to identify or update.
+
+## Run
+
+Create a local configuration file from the example:
 
 ```sh
-go mod tidy
+cp config.example.yaml config.yaml
+```
+
+Then start the service:
+
+```sh
 go run .
 ```
 
-Opsional, berikan path config sebagai argumen:
+You can pass a different configuration path as an argument:
 
 ```sh
-go run . ./config.yaml
+go run . ./path/to/config.yaml
 ```
 
-Ubah `database.host`, `database.port`, atau field database lain di `config.yaml`. Log `database reconnect requested` akan muncul setelah perubahan diterima. Aplikasi tetap berjalan sampai menerima Ctrl+C.
+Change `database.host`, `database.port`, or another database field in `config.yaml`. The service logs `database reconnect requested` after accepting a change and keeps running until it receives Ctrl+C.
 
-Endpoint `GET http://localhost:8080/config` menampilkan konfigurasi aktif dalam JSON. Endpoint membaca konfigurasi terbaru pada setiap request, jadi perubahan yang berhasil diterapkan akan terlihat pada request berikutnya. Password database sengaja tidak disertakan dalam respons.
+The `GET http://localhost:8080/config` endpoint returns the active configuration as JSON. It reads the latest active values on every request. The database password is excluded from the response.
 
-## Alur
+## How it works
 
-1. `main.go` di root project menghubungkan watcher, connector, HTTP endpoint, dan graceful shutdown.
-2. `config` membaca dan memvalidasi config awal.
-3. Viper `WatchConfig` dan `OnConfigChange` mendeteksi event file.
-4. Config baru di-decode dan divalidasi. Config tidak valid ditolak, konfigurasi aktif dipertahankan.
-5. Callback `ApplyFunc` dipanggil hanya ketika nilai berubah. Callback sukses menjadikan config baru sebagai config aktif.
-6. `internal/database.LogConnector` memperlihatkan titik integrasi reconnect. Implementasi sungguhan sebaiknya membuat pool baru dan memverifikasinya sebelum menukar pool aktif dan menutup pool lama.
-7. `internal/handler` menangani endpoint HTTP dan membaca konfigurasi aktif untuk setiap request.
+1. `main.go` wires together the watcher, connector, HTTP endpoint, and graceful shutdown.
+2. The `config` package loads and validates the initial configuration.
+3. Viper's `WatchConfig` and `OnConfigChange` detect file changes.
+4. New configuration is decoded and validated. Invalid configuration is rejected, leaving the active configuration unchanged.
+5. The `ApplyFunc` callback runs only when values change. A successful callback makes the new configuration active.
+6. `internal/database.LogConnector` shows where a real database reconnect would be integrated. A production implementation should create and verify a new pool before switching from the old pool and closing it.
+7. `internal/handler` serves the endpoint and reads the active configuration for every request.
 
-Callback berjalan pada goroutine watcher Viper dan diserialisasi oleh mutex. Jangan menahan callback terlalu lama. Untuk produksi, tambahkan timeout, shutdown/close untuk watcher dan pool, retry/backoff, serta strategi swap pool yang atomik.
+The callback runs on Viper's watcher goroutine and is serialized with a mutex. Avoid blocking it for long periods. A production implementation should add timeouts, watcher and pool shutdown, retries with backoff, and an atomic pool swap strategy.
 
-## Batas PoC
+## PoC limitations
 
-PoC ini hanya membuktikan reload file dan notifikasi ke lapisan aplikasi. Ia tidak membuka koneksi database sungguhan. `config.yaml` berisi kredensial contoh; jangan taruh secret produksi di file yang dikomit.
+This PoC demonstrates file reload and notification to the application layer. It does not open a real database connection. `config.yaml` is a local file and is ignored by Git. Never put production secrets in a committed configuration file.

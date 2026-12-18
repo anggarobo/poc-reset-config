@@ -11,7 +11,7 @@ Build a small Go + Viper research PoC showing that a running service can reload 
 - `internal/handler` serves the HTTP endpoint using the active configuration.
 - `GET /config` returns the active non-secret configuration and reads it on every request.
 - `internal/database` is a logging connector placeholder. It deliberately does not create a real database connection.
-- `config.yaml` is the local sample configuration.
+- `config.example.yaml` is the committed sample configuration. `config.yaml` is a local copy and is ignored by Git.
 
 ## Invariants
 
@@ -31,6 +31,6 @@ Build a small Go + Viper research PoC showing that a running service can reload 
 ## Working agreement for coding agents
 
 - Keep this repository focused on config reload behavior.
-- Explain behavior changes in README and keep config keys documented in `config.yaml`.
+- Explain behavior changes in README and keep config keys documented in `config.example.yaml`.
 - Do not add a database dependency unless the task explicitly asks for a real connection.
 - Do not print secrets or commit local credentials.

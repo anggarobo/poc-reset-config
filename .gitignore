@@ -1,6 +1,7 @@
 /bin/
 /vendor/
 .env
+/config.yaml
 
 # Go build and test artifacts
 /poc-reset-config

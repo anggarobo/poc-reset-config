@@ -9,5 +9,5 @@ database:
   port: 5432
   name: poc_db
   user: poc_user
-  password: pwd1234
+  password: replace-me
   sslmode: disable
