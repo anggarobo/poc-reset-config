@@ -16,6 +16,13 @@ import (
 	"poc-reset-config/internal/handler"
 )
 
+var (
+	commit    string
+	version   string
+	buildID   string
+	buildDate string
+)
+
 func main() {
 	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
 	configPath := "config.yaml"
@@ -43,26 +50,32 @@ func main() {
 	const address = ":8080"
 	listener, err := net.Listen("tcp", address)
 	if err != nil {
-		logger.Error("listen for config endpoint", "address", address, "error", err)
+		logger.Error("listen for info endpoint", "address", address, "error", err)
 		os.Exit(1)
 	}
 
+	buildInfo := handler.BuildInfo{
+		Commit:    commit,
+		Version:   version,
+		BuildID:   buildID,
+		BuildDate: buildDate,
+	}
 	server := &http.Server{
-		Handler:           handler.NewConfigHandler(watcher.Current),
+		Handler:           handler.NewInfoHandler(func() string { return watcher.Current().App.Name }, buildInfo),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	serverErrors := make(chan error, 1)
 	go func() {
 		serverErrors <- server.Serve(listener)
 	}()
-	logger.Info("config endpoint listening", "address", address, "path", "/config")
+	logger.Info("info endpoint listening", "address", address, "path", "/")
 
 	select {
 	case <-ctx.Done():
 		logger.Info("shutting down")
 	case err := <-serverErrors:
 		if !errors.Is(err, http.ErrServerClosed) {
-			logger.Error("config endpoint stopped", "error", err)
+			logger.Error("info endpoint stopped", "error", err)
 		}
 		stop()
 	}
@@ -70,9 +83,9 @@ func main() {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	if err := server.Shutdown(shutdownCtx); err != nil {
-		logger.Error("shutdown config endpoint", "error", err)
+		logger.Error("shutdown info endpoint", "error", err)
 		if closeErr := server.Close(); closeErr != nil {
-			logger.Error("close config endpoint", "error", closeErr)
+			logger.Error("close info endpoint", "error", closeErr)
 		}
 	}
 }

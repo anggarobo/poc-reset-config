@@ -1,7 +1,7 @@
 app:
-  name: poc-reset-config-using-viper
+  name: poc-reset-config
   log_level: info
-  # Config endpoint is available at http://localhost:8080/config.
+  # Application and build information is available at http://localhost:8080/.
 
 database:
   driver: postgres

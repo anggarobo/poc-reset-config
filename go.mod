@@ -2,8 +2,6 @@ module poc-reset-config
 
 go 1.27.5
 
-toolchain go1.27.5
-
 require (
 	github.com/fsnotify/fsnotify v1.8.0
 	github.com/spf13/viper v1.20.1

@@ -8,8 +8,8 @@ Build a small Go + Viper research PoC showing that a running service can reload 
 
 - `main.go` at the project root wires the watcher, connector, HTTP endpoint, and graceful process lifetime.
 - `config` owns config types, initial load, validation, Viper file watching, and the apply callback.
-- `internal/handler` serves the HTTP endpoint using the active configuration.
-- `GET /config` returns the active non-secret configuration and reads it on every request.
+- `internal/handler` serves application and build information at `/` without exposing database configuration.
+- `GET /` returns `app.name`, `commit`, `version`, `buildID`, and `buildDate`.
 - `internal/database` is a logging connector placeholder. It deliberately does not create a real database connection.
 - `config.example.yaml` is the committed sample configuration. `config.yaml` is a local copy and is ignored by Git.
 

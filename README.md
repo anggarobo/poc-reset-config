@@ -30,7 +30,13 @@ go run . ./path/to/config.yaml
 
 Change `database.host`, `database.port`, or another database field in `config.yaml`. The service logs `database reconnect requested` after accepting a change and keeps running until it receives Ctrl+C.
 
-The `GET http://localhost:8080/config` endpoint returns the active configuration as JSON. It reads the latest active values on every request. The database password is excluded from the response.
+The `GET http://localhost:8080/` endpoint returns JSON with the application name and build metadata (`commit`, `version`, `buildID`, and `buildDate`). It does not expose database configuration.
+
+Build metadata is omitted when unset, so local builds only return `app.name`. Set metadata at build time with linker flags when needed, for example:
+
+```sh
+go build -ldflags "-X main.commit=$(git rev-parse HEAD) -X main.version=1.0.0 -X main.buildID=local -X main.buildDate=$(date -u +%Y-%m-%dT%H:%M:%SZ)" -o poc-reset-config .
+```
 
 ## How it works
 
@@ -40,7 +46,7 @@ The `GET http://localhost:8080/config` endpoint returns the active configuration
 4. New configuration is decoded and validated. Invalid configuration is rejected, leaving the active configuration unchanged.
 5. The `ApplyFunc` callback runs only when values change. A successful callback makes the new configuration active.
 6. `internal/database.LogConnector` shows where a real database reconnect would be integrated. A production implementation should create and verify a new pool before switching from the old pool and closing it.
-7. `internal/handler` serves the endpoint and reads the active configuration for every request.
+7. `internal/handler` serves build information at `/` without exposing database configuration.
 
 The callback runs on Viper's watcher goroutine and is serialized with a mutex. Avoid blocking it for long periods. A production implementation should add timeouts, watcher and pool shutdown, retries with backoff, and an atomic pool swap strategy.
 
