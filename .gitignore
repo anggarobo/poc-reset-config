@@ -1,0 +1,9 @@
+/bin/
+/vendor/
+.env
+
+# Go build and test artifacts
+/poc-reset-config
+/__debug_bin*
+*.test
+coverage.out

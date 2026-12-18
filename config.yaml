@@ -1,0 +1,13 @@
+app:
+  name: poc-reset-config-using-viper
+  log_level: info
+  # Config endpoint is available at http://localhost:8080/config.
+
+database:
+  driver: postgres
+  host: localhost
+  port: 5432
+  name: poc_db
+  user: poc_user
+  password: pwd1234
+  sslmode: disable
